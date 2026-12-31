@@ -1,0 +1,62 @@
+name: Startrail manual checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_apk:
+        description: Build a debug APK and retain for one day (extra runner time and storage)
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: startrail-manual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: inputs.build_apk
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.41.4'
+          cache: false
+      - name: Resolve locked packages
+        run: flutter pub get --enforce-lockfile
+      - name: Format
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze --no-pub
+      - name: Unit and widget tests
+        run: flutter test --no-pub --reporter expanded
+      - name: Build Android debug APK
+        if: inputs.build_apk
+        run: |
+          flutter build apk --debug --no-pub
+          cd build/app/outputs/flutter-apk
+          test -s app-debug.apk
+          sha256sum app-debug.apk > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: inputs.build_apk
+        with:
+          name: startrail-debug-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/SHA256SUMS
+          retention-days: 1
+          if-no-files-found: error
