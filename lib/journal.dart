@@ -107,6 +107,9 @@ List<Orbit> suggestions(List<Orbit> all, DateTime now) {
   return result;
 }
 
+String journalJson(List<Orbit> list) =>
+    jsonEncode({'version': 1, 'orbits': list});
+
 class Journal {
   Journal(this.file);
   final File file;
@@ -117,8 +120,28 @@ class Journal {
     return [for (final o in data['orbits'] as List) Orbit.read(o)];
   }
 
+  // Recheck the exact empty journal after confirmation. A failed read is
+  // never evidence of an empty journal.
+  Future<void> restoreEmpty(List<Orbit> list) async {
+    check(list.isNotEmpty);
+    final type = await FileSystemEntity.type(file.path, followLinks: false);
+    if (type == FileSystemEntityType.file) {
+      check(await file.readAsString() == journalJson([]));
+    } else {
+      check(type == FileSystemEntityType.notFound);
+      // Distinguish missing files from access errors hidden by type().
+      try {
+        await file.readAsString();
+        throw const FormatException();
+      } on PathNotFoundException {
+        // Fresh install.
+      }
+    }
+    await save(list);
+  }
+
   Future<void> save(List<Orbit> list) async {
-    final data = jsonEncode({'version': 1, 'orbits': list});
+    final data = journalJson(list);
     await file.parent.create(recursive: true);
     final pending = File('${file.path}.pending');
     await pending.writeAsString(data, flush: true);
