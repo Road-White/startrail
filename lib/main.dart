@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'editor.dart';
 import 'journal.dart';
+import 'markdown_export.dart';
 import 'sky.dart';
 
 void main() {
@@ -134,6 +135,15 @@ class _HomeState extends State<Home> {
 
   Future<void> action(Orbit o, String key) async {
     if (key == 'edit') return edit(o);
+    if (key == 'markdown') {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MarkdownPreview(text: orbitMarkdown(o)),
+        ),
+      );
+      return;
+    }
     if (key == 'undo') {
       final e = o.log.last;
       final confirm = await showDialog<bool>(
@@ -235,6 +245,10 @@ class _HomeState extends State<Home> {
                 onSelected: (k) => action(o, k),
                 itemBuilder: (_) => [
                   const PopupMenuItem(value: 'edit', child: Text('编辑')),
+                  const PopupMenuItem(
+                    value: 'markdown',
+                    child: Text('导出 Markdown'),
+                  ),
                   if (o.log.isNotEmpty)
                     const PopupMenuItem(value: 'undo', child: Text('撤回上次推进')),
                   PopupMenuItem(
