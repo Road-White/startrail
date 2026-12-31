@@ -6,12 +6,18 @@ import 'journal.dart';
 import 'backup.dart';
 import 'markdown_export.dart';
 import 'sky.dart';
+import 'focus.dart';
 import 'week.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     Startrail(
+      focus: FocusStore(
+        () async => File(
+          '${(await getApplicationSupportDirectory()).path}/focus-v1.txt',
+        ),
+      ),
       open: () async => Journal(
         File('${(await getApplicationSupportDirectory()).path}/startrail.json'),
       ),
@@ -20,7 +26,14 @@ void main() {
 }
 
 class Startrail extends StatelessWidget {
-  const Startrail({super.key, required this.open});
+  const Startrail({
+    super.key,
+    required this.open,
+    this.focus,
+    this.now = DateTime.now,
+  });
+  final FocusStore? focus;
+  final DateTime Function() now;
   final Future<Journal> Function() open;
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -48,12 +61,19 @@ class Startrail extends StatelessWidget {
         ),
       ),
     ),
-    home: Home(open: open),
+    home: Home(open: open, focus: focus, now: now),
   );
 }
 
 class Home extends StatefulWidget {
-  const Home({super.key, required this.open});
+  const Home({
+    super.key,
+    required this.open,
+    this.focus,
+    this.now = DateTime.now,
+  });
+  final FocusStore? focus;
+  final DateTime Function() now;
   final Future<Journal> Function() open;
   @override
   State<Home> createState() => _HomeState();
@@ -61,6 +81,7 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   late Journal store;
+  FocusClock? clock;
   List<Orbit> all = [];
   bool busy = true, failed = false;
   int page = 0;
@@ -68,6 +89,7 @@ class _HomeState extends State<Home> {
   final search = TextEditingController();
   @override
   void dispose() {
+    clock?.dispose();
     search.dispose();
     super.dispose();
   }
@@ -75,6 +97,9 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+    if (widget.focus != null) {
+      clock = FocusClock(widget.focus!, widget.now)..reload();
+    }
     load();
   }
 
@@ -416,7 +441,17 @@ class _HomeState extends State<Home> {
               SizedBox(
                 height: 178,
                 width: double.infinity,
-                child: CustomPaint(painter: Sky(picks)),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(painter: Sky(picks)),
+                    if (clock != null)
+                      Align(
+                        alignment: Alignment.topLeft,
+                        child: FocusButton(clock!),
+                      ),
+                  ],
+                ),
               ),
               Text(
                 '今日点亮  $today  颗星',
