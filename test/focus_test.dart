@@ -34,7 +34,7 @@ void main() {
     () async {
       final dir = await Directory.systemTemp.createTemp('star-clock-');
       addTearDown(() => dir.delete(recursive: true));
-      final file = File('${dir.path}/focus-v1.txt');
+      final file = File('${dir.path}/fresh/support/focus-v1.txt');
       FocusStore open() => FocusStore(() async => file);
       expect(await open().read(), isNull);
       await open().save(start.toLocal());
@@ -48,6 +48,12 @@ void main() {
       const bad = '2027-02-30T12:00:00.000Z';
       await file.writeAsString(bad);
       await expectLater(open().read(), throwsFormatException);
+      final clock = FocusClock(open(), () => start);
+      addTearDown(clock.dispose);
+      await clock.reload();
+      expect(clock.unreadable, isTrue);
+      await clock.start(10);
+      await clock.clear();
       expect(await file.readAsString(), bad);
     },
   );

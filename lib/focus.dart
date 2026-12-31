@@ -25,6 +25,7 @@ class FocusStore {
 
   Future<void> save(DateTime? end) async {
     final file = await open();
+    await file.parent.create(recursive: true);
     final pending = File('${file.path}.pending');
     await pending.writeAsString(
       end?.toUtc().toIso8601String() ?? 'idle',
