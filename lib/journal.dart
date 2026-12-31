@@ -148,3 +148,7 @@ class Journal {
     await pending.rename(file.path);
   }
 }
+
+final _spaces = RegExp(r'\s+', unicode: true);
+String searchKey(String value) =>
+    value.trim().toLowerCase().replaceAll(_spaces, ' ');
