@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -79,7 +80,40 @@ class Home extends StatefulWidget {
   State<Home> createState() => _HomeState();
 }
 
-class _HomeState extends State<Home> {
+class _HomeState extends State<Home> with WidgetsBindingObserver {
+  Timer? _calendarTimer;
+  late (int, int, int, Duration, String) _calendar;
+
+  (int, int, int, Duration, String) _key(DateTime d) =>
+      (d.year, d.month, d.day, d.timeZoneOffset, d.timeZoneName);
+
+  void _checkCalendar() {
+    _calendarTimer?.cancel();
+    final now = widget.now().toLocal();
+    final key = _key(now);
+    if (key != _calendar) {
+      setState(() => _calendar = key);
+    }
+    // Also notice clock or zone changes while the app stays in front.
+    const interval = Duration(minutes: 5);
+    final delay = nextLocalMidnight(now).difference(now);
+    _calendarTimer = Timer(
+      Duration(
+        milliseconds: delay.inMilliseconds.clamp(1, interval.inMilliseconds),
+      ),
+      _checkCalendar,
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkCalendar();
+    } else {
+      _calendarTimer?.cancel();
+    }
+  }
+
   late Journal store;
   FocusClock? clock;
   List<Orbit> all = [];
@@ -89,6 +123,8 @@ class _HomeState extends State<Home> {
   final search = TextEditingController();
   @override
   void dispose() {
+    _calendarTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     clock?.dispose();
     search.dispose();
     super.dispose();
@@ -97,6 +133,11 @@ class _HomeState extends State<Home> {
   @override
   void initState() {
     super.initState();
+    _calendar = _key(widget.now().toLocal());
+    WidgetsBinding.instance.addObserver(this);
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      _checkCalendar();
+    }
     if (widget.focus != null) {
       clock = FocusClock(widget.focus!, widget.now)..reload();
     }
@@ -354,7 +395,7 @@ class _HomeState extends State<Home> {
         ),
       );
     }
-    final now = DateTime.now();
+    final now = widget.now().toLocal();
     final picks = suggestions(all, now);
     final query = page == 2 ? searchKey(search.text) : '';
     final events = <(Orbit, Spark)>[];
@@ -551,6 +592,7 @@ class _HomeState extends State<Home> {
               if (i < list.length) return list[i];
               final (o, e) = events[i - list.length];
               final color = tones[o.kind.index];
+              final local = localInstant(e.when);
               return Container(
                 padding: const EdgeInsets.fromLTRB(14, 8, 0, 20),
                 decoration: BoxDecoration(
@@ -562,7 +604,7 @@ class _HomeState extends State<Home> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '★  ${date(e.when)}   ${TimeOfDay.fromDateTime(e.when).format(context)}',
+                      '★  ${date(local)}   ${TimeOfDay.fromDateTime(local).format(context)}',
                       style: TextStyle(color: color),
                     ),
                     Text(

@@ -5,7 +5,7 @@ import 'sky.dart';
 // UTC represents the calendar label only. Never subtract elapsed hours
 // from local midnight, since a local day may have 23 or 25 hours.
 DateTime _label(DateTime instant) {
-  final d = instant.toLocal();
+  final d = localInstant(instant);
   return DateTime.utc(d.year, d.month, d.day);
 }
 
