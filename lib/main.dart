@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'editor.dart';
 import 'journal.dart';
+import 'backup.dart';
 import 'markdown_export.dart';
 import 'sky.dart';
 
@@ -84,11 +85,17 @@ class _HomeState extends State<Home> {
     List<Orbit> next,
     String message, {
     bool reset = false,
+    bool restoring = false,
   }) async {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await store.save(next);
+      if (restoring) {
+        check(!failed && all.isEmpty);
+        await store.restoreEmpty(next);
+      } else {
+        await store.save(next);
+      }
       if (!mounted) return;
       setState(() {
         all = next;
@@ -98,7 +105,7 @@ class _HomeState extends State<Home> {
         }
       });
     } catch (_) {
-      message = '保存失败，原记录未改变';
+      message = restoring ? '无法恢复，请检查存储是否为空且可写' : '保存失败，原记录未改变';
     }
     if (mounted) {
       setState(() => busy = false);
@@ -350,6 +357,29 @@ class _HomeState extends State<Home> {
               ],
             ),
           ),
+          if (page == 1)
+            IconButton(
+              tooltip: '备份与恢复',
+              icon: const Icon(Icons.settings_backup_restore_rounded),
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final data = await Navigator.push<List<Orbit>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => BackupPage(orbits: all),
+                        ),
+                      );
+                      if (data != null && mounted) {
+                        await save(
+                          data,
+                          '已恢复全部轨道',
+                          reset: true,
+                          restoring: true,
+                        );
+                      }
+                    },
+            ),
           IconButton.filled(
             tooltip: '新建轨道',
             onPressed: () => edit(),
