@@ -6,6 +6,7 @@ import 'journal.dart';
 import 'backup.dart';
 import 'markdown_export.dart';
 import 'sky.dart';
+import 'week.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -456,8 +457,11 @@ class _HomeState extends State<Home> {
         const SizedBox(height: 16),
         if (visible.isEmpty) heading('这里还没有轨道'),
         for (final o in visible) card(o),
-      ] else if (events.isEmpty)
-        heading('推进一次，留下第一道星光'),
+      ] else ...[
+        WeekCard(all: all, now: now),
+        const SizedBox(height: 16),
+        if (events.isEmpty) heading('推进一次，留下第一道星光'),
+      ],
     ];
     return Scaffold(
       body: SafeArea(
@@ -482,7 +486,7 @@ class _HomeState extends State<Home> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '✦  ${date(e.when)}   ${TimeOfDay.fromDateTime(e.when).format(context)}',
+                      '★  ${date(e.when)}   ${TimeOfDay.fromDateTime(e.when).format(context)}',
                       style: TextStyle(color: color),
                     ),
                     Text(
