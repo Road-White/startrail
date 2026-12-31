@@ -90,8 +90,17 @@ class Orbit {
   }
 }
 
-bool sameDay(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
+// Recreate local fields from the instant after device time-zone changes.
+DateTime localInstant(DateTime d) => d.toUtc().toLocal();
+
+DateTime nextLocalMidnight(DateTime local) =>
+    DateTime(local.year, local.month, local.day + 1);
+
+bool sameDay(DateTime instant, DateTime now) {
+  final a = localInstant(instant);
+  final b = now.toLocal();
+  return a.year == b.year && a.month == b.month && a.day == b.day;
+}
 
 List<Orbit> suggestions(List<Orbit> all, DateTime now) {
   final active = all.where((o) => o.open).toList();
