@@ -6,6 +6,8 @@
 
 Startrail is a private, offline Flutter journal for reading, projects and everyday adventures. Each step lights a star. The interface is in Chinese.
 
+[移动端验收指南](docs/mobile-verification.md) · 在仓库根目录执行 `python3 tool/mobile_preflight.py` 检查平台配置与图标。
+
 ## 数据与运行
 
 无需登录。记录保存在应用本地目录的 JSON 文件中，没有内置云同步或独立加密。卸载应用可能清除记录。
