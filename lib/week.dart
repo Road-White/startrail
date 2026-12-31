@@ -46,7 +46,7 @@ class WeekCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            '最近 7 天 · 每日推进次数',
+            '全部轨道 · 近 7 天每日推进次数',
             style: TextStyle(color: gold, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),

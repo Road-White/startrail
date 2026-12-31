@@ -65,6 +65,13 @@ class _HomeState extends State<Home> {
   bool busy = true, failed = false;
   int page = 0;
   Kind? filter;
+  final search = TextEditingController();
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -324,10 +331,15 @@ class _HomeState extends State<Home> {
     }
     final now = DateTime.now();
     final picks = suggestions(all, now);
-    final events = [
-      for (final o in all)
-        for (final e in o.log) (o, e),
-    ]..sort((a, b) => b.$2.when.compareTo(a.$2.when));
+    final query = page == 2 ? searchKey(search.text) : '';
+    final events = <(Orbit, Spark)>[];
+    for (final o in all) {
+      final byName = query.isEmpty || searchKey(o.name).contains(query);
+      for (final e in o.log) {
+        if (byName || searchKey(e.note).contains(query)) events.add((o, e));
+      }
+    }
+    if (page == 2) events.sort((a, b) => b.$2.when.compareTo(a.$2.when));
     final today = events.where((e) => sameDay(e.$2.when, now)).length;
     final visible = all
         .where((o) => filter == null || filter == o.kind)
@@ -460,7 +472,35 @@ class _HomeState extends State<Home> {
       ] else ...[
         WeekCard(all: all, now: now),
         const SizedBox(height: 16),
-        if (events.isEmpty) heading('推进一次，留下第一道星光'),
+        TextField(
+          controller: search,
+          onChanged: (_) => setState(() {}),
+          textInputAction: TextInputAction.search,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            fillColor: panel,
+            hintText: '轨道名或笔记',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: '清除搜索',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(search.clear),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (query.isNotEmpty)
+          Semantics(
+            liveRegion: true,
+            child: heading(
+              events.isEmpty ? '没有匹配的足迹' : '找到 ${events.length} 条足迹',
+            ),
+          )
+        else if (events.isEmpty)
+          heading('推进一次，留下第一道星光'),
       ],
     ];
     return Scaffold(
@@ -469,6 +509,7 @@ class _HomeState extends State<Home> {
           absorbing: busy,
           child: ListView.builder(
             key: ValueKey(page),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             itemCount: list.length + (page == 2 ? events.length : 0),
             itemBuilder: (context, i) {
