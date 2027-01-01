@@ -2,12 +2,24 @@
 
 ## 当前证据
 
-基线 `47e384e2efdfb48ba694e165d785ed5eb65ec250`，版本 0.1.0+1。Linux 使用 Flutter 3.41.4、Dart 3.11.1，离线锁定依赖、格式、分析通过，24/24 项单元和组件测试通过。包括临时文件重开、写入失败、模拟生命周期和时钟。剪贴板使用模拟通道。组件渲染、源码检查均不能证明设备构建或安装成功。
+版本 0.1.0+1。验收提交 `e2880a55d67415c1317abc7aff4e4c956f2ba763` 与合入后的 main `5ae9484982a67c1c7d3ae03a2ef0634b571eebb2` 同树。以下是该候选的记录，后续构建应重新核验。
 
-- **尚待验证**：当前提交的 iOS 模拟器包、Android APK、真机、系统剪贴板、真实断网和进程重启。云环境缺少 Xcode、Android SDK、adb 和 KVM。私库工作流仅手动触发，本次未运行，免费额度未核验。
+- Apple Silicon、Flutter 3.41.4、Dart 3.11.1、Xcode 27.3 (27C47)。本机分析与 24/24 项测试通过。基线 `8af05568` 同时完成格式、离线锁定依赖和源码预检。
+- 基线 Debug 模拟器构建失败。Flutter.framework 包含 arm64 和 x86_64，两者均为 IOSSIMULATOR 且单独校验成功。Xcode 27.3 的 lipo 拒绝 Flutter 同次传入两个架构的 -verify_arch 调用。仅在 Debug.xcconfig 对 iphonesimulator SDK 使用 NATIVE_ARCH_ACTUAL 后，默认 Debug 构建通过，Runner、App 和 Flutter 均为 arm64 IOSSIMULATOR。未测 Intel 主机。
+- 全新 iPhone 17 Pro 模拟器，iOS 27.3。空首页启动 30 秒同一 PID，未发现崩溃。经 Flutter 调试器调用应用控件回调，创建合成阅读轨道并记录 2/10 页、笔记和一颗星。simctl terminate 后重新启动，PID 变化，首页及专用容器中的记录一致。未通过原生触摸或键盘输入。已关闭专用模拟器。
+- **未验证** 真机安装、真实断网、系统剪贴板、Android 构建及设备运行。备份、搜索、星钟与跨日等完整流程主要由组件测试覆盖。私库工作流仅手动触发，本轮未运行，免费额度未核验。
+
 - 两端名称「星轨」，应用标识 `dev.roadwhite.startrail`。iOS Runner 的三个配置均为此标识，测试目标另有 .RunnerTests 后缀。最低 iOS 15。单场景 Main → FlutterSceneDelegate，AppDelegate 通过隐式引擎注册插件。源码 Info.plist 无 UsageDescription 权限请求。自动签名配置不代表已有团队或分发凭证。
 - AppIcon 19 个引用对应 15 张 PNG，含 1024 商店图。Android 五档为 48、72、96、144、192 像素。当前均为不透明 RGB。Android 主清单禁止应用备份，无显式权限，debug 和 profile 各声明 INTERNET 供开发工具使用。仍须复查最终合并清单及打包后的 Info.plist。
 - **禁止直接分发**。Android release 当前也使用 debug 签名。iOS 模拟器 .app 不能作为设备 IPA。不得为验收配置发布密钥、上传或更改系统权限。
+
+## iPhoneOS 安装候选
+
+`flutter build ios --release --no-codesign --no-pub` 成功。将生成的 Runner.app 放入 Payload 后封装为 `Startrail-0.1.0-1-unsigned.ipa`，共 6,794,504 字节，SHA-256 为 `0b57698059ec872bd844c2b838edb018c1dd463fc8b2ad017b38c8b0cb27c988`。该哈希仅适用于原候选，重打包或签名会改变它。
+
+1. 签名前核对 SHA-256 和 ZIP CRC。已核实唯一 Payload/Runner.app，标识 dev.roadwhite.startrail，版本 0.1.0，构建号 1，最低 iOS 15.0。Runner、App、Flutter 与 path_provider_foundation 均为 arm64 IOS。
+2. Runner 与 path_provider_foundation 未签名。App 和 Flutter 框架带可验证的 ad-hoc 签名，未设置 TeamIdentifier。包内无嵌入的描述文件。没有正式分发签名。
+3. 仅从可信私人渠道获取候选。在兼容设备上可尝试通过 AltStore 的 My Apps 添加本地 IPA，或使用合法的开发签名与描述文件对应用和嵌套代码重新签名。不要把凭据、证书或描述文件交给陌生签名服务。是否能安装、启动和续签取决于账户、设备与系统限制，尚无真机结论。
 
 ## 安全同步与预检
 
