@@ -49,10 +49,21 @@ jobs:
           image='system-images;android-35;default;x86_64'
           sdkmanager --install "emulator" "$image" </dev/null > "$RUNNER_TEMP/sdk.log"
           echo no | avdmanager create avd -n startrail35 -k "$image" -d pixel_6
-          emulator -avd startrail35 -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 3072 > "$RUNNER_TEMP/boot.log" 2>&1 &
+          adb start-server
+          emulator -accel-check
+          emulator -avd startrail35 -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -no-metrics -cores 2 -memory 3072 > "$RUNNER_TEMP/boot.log" 2>&1 &
           avd=$!
           trap 'kill "$avd" 2>/dev/null || true' EXIT
-          timeout 8m python3 -u tool/android_runtime.py
+          for i in {1..90}; do
+            kill -0 "$avd" || break
+            if adb get-state 2>/dev/null | grep -qx device; then
+              timeout 8m python3 -u tool/android_runtime.py
+              exit 0
+            fi
+            sleep 1
+          done
+          grep -Ei 'error|failed|fatal|panic|gpu|kvm' "$RUNNER_TEMP/boot.log" | tail -20 | sed -E 's#(/[^ ]+|https?:[^ ]+)#<redacted>#g; s/[[:cntrl:]]//g'
+          exit 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:

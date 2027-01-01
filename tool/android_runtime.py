@@ -1,4 +1,5 @@
 """Black-box check of the pinned APK on the workflow's disposable AVD only."""
+import sys
 import os
 from pathlib import Path
 import re
@@ -158,6 +159,7 @@ def run():
 
 
 if __name__ == '__main__':
+    sys.tracebacklimit = 0
     try:
         run()
     except Exception:
