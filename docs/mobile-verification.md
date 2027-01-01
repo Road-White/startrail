@@ -15,6 +15,10 @@
 
 ## iPhoneOS 安装候选
 
+基于 `26a6ae3d40d928d37812c55050c119e9e2d6875f`，Flutter 3.41.4 与 Xcode 27.3。锁定依赖、格式、静态分析、移动预检和 24 项测试通过。独立 iPhone 17 Pro 模拟器（iOS 27.3）上另行安装 Debug 版，冷启动 30 秒后进程一致，截图确认空首页，随后关闭设备。此项没有在真机运行 IPA。
+
+设备候选 `Startrail-0.1.0-1-clean-unsigned.ipa` 共 6,808,135 字节，SHA-256 为 `e33c13012a8120a611d83c5080ecdab2bcf4e9eb62a8e1803c604b24c9ced12a`。ZIP CRC 通过，逐项检查文件名、原生库、签名与 plist，未检出个人主目录、原工作区标识或签名私钥。构建路径为隔离的中性目录。
+
 使用中性目录执行 `flutter build ios --release --no-codesign --no-pub`，将 Runner.app 放入 Payload 后封装为 IPA。发布前逐项核验以下条件，签名前以同一预发布的 checksums.txt 为准。
 
 1. 签名前核对 SHA-256 和 ZIP CRC。确认仅有一个 Payload/Runner.app，标识 dev.roadwhite.startrail，版本 0.1.0，构建号 1，最低 iOS 15.0。Runner、App、Flutter 与 path_provider_foundation 均为 arm64 IOS。
@@ -23,10 +27,9 @@
 
 ## 安全同步与预检
 
-在 Mac 的原项目中先执行以下只读检查。确认远端属于 Road-White/startrail，避免将含凭据的 URL 写入日志。
+在 Mac 的项目根目录中先执行以下只读检查。确认远端属于 Road-White/startrail，避免将含凭据的 URL 写入日志。
 
 ```sh
-cd ~/tool/startrail
 git status --short --branch
 git branch --show-current
 git rev-parse HEAD
