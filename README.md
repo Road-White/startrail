@@ -21,7 +21,9 @@ flutter test
 flutter run
 ```
 
-This early source snapshot has unit and widget tests. Device builds are still being verified.
+已在 Apple Silicon 上的 iOS 27.3 模拟器验证首次启动、合成阅读记录和终止进程后的恢复。iPhoneOS 版为未签名候选，需用 AltStore 或其他合法方式签名后再尝试安装。尚未验证真机、Intel Mac 或 Android 构建。详见[验收记录](docs/mobile-verification.md#当前证据)。
+
+The iOS simulator smoke test passed. The device IPA requires signing. Physical device installation and Android builds remain unverified.
 
 ## 手动备份与恢复
 
