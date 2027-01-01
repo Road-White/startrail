@@ -21,7 +21,7 @@ flutter test
 flutter run
 ```
 
-已在 Apple Silicon 上的 iOS 27.3 模拟器验证首次启动、合成阅读记录和终止进程后的恢复。iPhoneOS 版为未签名候选，需用 AltStore 或其他合法方式签名后再尝试安装。Android 已构建通用和 arm64-v8a 两种测试签名 APK，最低 Android 7.0，均未申请联网权限。尚未验证 Android 模拟器、两端真机或 Intel Mac。详见[验收记录](docs/mobile-verification.md#当前证据)。
+已在 Apple Silicon 上的 iOS 27.3 模拟器验证首次启动、合成阅读记录和终止进程后的恢复。iPhoneOS 版为未签名候选，需用 AltStore 或其他合法方式签名后再尝试安装。Android 已构建通用和 arm64-v8a 两种测试签名 APK，最低 Android 7.0，均未申请联网权限。尚未验证 Android 模拟器、两端真机或 Intel Mac。本次 Android 测试证书已更换，旧测试包用户请先导出并核验完整备份，切勿直接卸载。详见[验收记录](docs/mobile-verification.md#当前证据)。
 
 The iOS simulator smoke test passed. The device IPA requires signing. Android test-signed release APKs passed static checks. Android runtime and physical device installation remain unverified.
 

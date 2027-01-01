@@ -7,26 +7,29 @@
 - Apple Silicon、Flutter 3.41.4、Dart 3.11.1、Xcode 27.3 (27C47)。本机分析与 24/24 项测试通过。基线 `8af05568` 同时完成格式、离线锁定依赖和源码预检。
 - 基线 Debug 模拟器构建失败。Flutter.framework 包含 arm64 和 x86_64，两者均为 IOSSIMULATOR 且单独校验成功。Xcode 27.3 的 lipo 拒绝 Flutter 同次传入两个架构的 -verify_arch 调用。仅在 Debug.xcconfig 对 iphonesimulator SDK 使用 NATIVE_ARCH_ACTUAL 后，默认 Debug 构建通过，Runner、App 和 Flutter 均为 arm64 IOSSIMULATOR。未测 Intel 主机。
 - 全新 iPhone 17 Pro 模拟器，iOS 27.3。空首页启动 30 秒同一 PID，未发现崩溃。经 Flutter 调试器调用应用控件回调，创建合成阅读轨道并记录 2/10 页、笔记和一颗星。simctl terminate 后重新启动，PID 变化，首页及专用容器中的记录一致。未通过原生触摸或键盘输入。已关闭专用模拟器。
-- **未验证** 真机安装、真实断网、系统剪贴板、Android 模拟器及真机运行。备份、搜索、星钟与跨日等完整流程主要由组件测试覆盖。私库工作流仅手动触发，本轮未运行，免费额度未核验。
+- **未验证** 真机安装、真实断网、系统剪贴板、Android 模拟器及真机运行。备份、搜索、星钟与跨日等完整流程主要由组件测试覆盖。工作流仅手动触发，本轮未运行，免费额度未核验。
 
 - 两端名称「星轨」，应用标识 `dev.roadwhite.startrail`。iOS Runner 的三个配置均为此标识，测试目标另有 .RunnerTests 后缀。最低 iOS 15。单场景 Main → FlutterSceneDelegate，AppDelegate 通过隐式引擎注册插件。源码 Info.plist 无 UsageDescription 权限请求。自动签名配置不代表已有团队或分发凭证。
 - AppIcon 19 个引用对应 15 张 PNG，含 1024 商店图。Android 五档为 48、72、96、144、192 像素。当前均为不透明 RGB。Android 主清单禁止应用备份，无显式权限，debug 和 profile 各声明 INTERNET 供开发工具使用。本次 Android Release 合并清单的结果见下文。
-- **禁止直接分发**。Android release 当前也使用 debug 签名。iOS 模拟器 .app 不能作为设备 IPA。不得为验收配置发布密钥、上传或更改系统权限。
+- **仅供测试，不可用于正式商店发布**。Android release 当前也使用 debug 签名。iOS 模拟器 .app 不能作为设备 IPA。不得为验收配置发布密钥、上传或更改系统权限。
 
 ## iPhoneOS 安装候选
 
-`flutter build ios --release --no-codesign --no-pub` 成功。将生成的 Runner.app 放入 Payload 后封装为 `Startrail-0.1.0-1-unsigned.ipa`，共 6,794,504 字节，SHA-256 为 `0b57698059ec872bd844c2b838edb018c1dd463fc8b2ad017b38c8b0cb27c988`。该哈希仅适用于原候选，重打包或签名会改变它。
+基于 `26a6ae3d40d928d37812c55050c119e9e2d6875f`，Flutter 3.41.4 与 Xcode 27.3。锁定依赖、格式、静态分析、移动预检和 24 项测试通过。独立 iPhone 17 Pro 模拟器（iOS 27.3）上另行安装 Debug 版，冷启动 30 秒后进程一致，截图确认空首页，随后关闭设备。此项没有在真机运行 IPA。
 
-1. 签名前核对 SHA-256 和 ZIP CRC。已核实唯一 Payload/Runner.app，标识 dev.roadwhite.startrail，版本 0.1.0，构建号 1，最低 iOS 15.0。Runner、App、Flutter 与 path_provider_foundation 均为 arm64 IOS。
+设备候选 `Startrail-0.1.0-1-clean-unsigned.ipa` 共 6,808,135 字节，SHA-256 为 `e33c13012a8120a611d83c5080ecdab2bcf4e9eb62a8e1803c604b24c9ced12a`。ZIP CRC 通过，逐项检查文件名、原生库、签名与 plist，未检出个人主目录、原工作区标识或签名私钥。构建路径为隔离的中性目录。
+
+使用中性目录执行 `flutter build ios --release --no-codesign --no-pub`，将 Runner.app 放入 Payload 后封装为 IPA。发布前逐项核验以下条件，签名前以同一预发布的 checksums.txt 为准。
+
+1. 签名前核对 SHA-256 和 ZIP CRC。确认仅有一个 Payload/Runner.app，标识 dev.roadwhite.startrail，版本 0.1.0，构建号 1，最低 iOS 15.0。Runner、App、Flutter 与 path_provider_foundation 均为 arm64 IOS。
 2. Runner 与 path_provider_foundation 未签名。App 和 Flutter 框架带可验证的 ad-hoc 签名，未设置 TeamIdentifier。包内无嵌入的描述文件。没有正式分发签名。
-3. 仅从可信私人渠道获取候选。在兼容设备上可尝试通过 AltStore 的 My Apps 添加本地 IPA，或使用合法的开发签名与描述文件对应用和嵌套代码重新签名。不要把凭据、证书或描述文件交给陌生签名服务。是否能安装、启动和续签取决于账户、设备与系统限制，尚无真机结论。
+3. 仅从本仓库对应版本的预发布页获取通过检查的候选。在兼容设备上可尝试通过 AltStore 的 My Apps 添加本地 IPA，或使用合法的开发签名与描述文件对应用和嵌套代码重新签名。不要把凭据、证书或描述文件交给陌生签名服务。是否能安装、启动和续签取决于账户、设备与系统限制，尚无真机结论。
 
 ## 安全同步与预检
 
-在 Mac 的原项目中先执行以下只读检查。确认远端属于 Road-White/startrail，避免将含凭据的 URL 写入日志。
+在 Mac 的项目根目录中先执行以下只读检查。确认远端属于 Road-White/startrail，避免将含凭据的 URL 写入日志。
 
 ```sh
-cd ~/tool/startrail
 git status --short --branch
 git branch --show-current
 git rev-parse HEAD
@@ -91,16 +94,16 @@ xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'proce
 
 ## Android 测试候选
 
-源码 `2de502940e1ad5cf268406ef64013c396494f249`。在独立 Linux x86_64 云环境中以 Flutter 3.41.4、Dart 3.11.1、Temurin JDK 17.0.21.1、Gradle 8.14 和 AGP 8.11.1 构建。使用官方 Android 命令行工具 19.0、SDK Platform 36（依赖另需 34）、Build Tools 35.0.0、Platform Tools 37.0.3、NDK 28.2.13676358 和 CMake 3.22.1。锁定依赖、格式、分析、移动预检及 24/24 项测试通过。未调用付费 CI。
+源码 `26a6ae3d40d928d37812c55050c119e9e2d6875f`。在独立 Linux x86_64 云环境中以 Flutter 3.41.4、Dart 3.11.1、Temurin JDK 17.0.21.1、Gradle 8.14 和 AGP 8.11.1 构建。使用官方 Android 命令行工具 19.0、SDK Platform 36（依赖另需 34）、Build Tools 35.0.0、Platform Tools 37.0.3、NDK 28.2.13676358 和 CMake 3.22.1。锁定依赖、格式、分析、移动预检及 24/24 项测试通过。未调用付费 CI。
 
 | APK | ABI | 字节 | SHA-256 |
 | --- | --- | ---: | --- |
-| 通用 | arm64-v8a、armeabi-v7a、x86_64 | 48,209,401 | `75d245360624730834379f2c85ab624e18a4ec055cab3490569f353943d128cd` |
-| 仅 ARM64 | arm64-v8a | 16,750,207 | `29d2a1717db03500ed6e461857d010e1ac81ea01788ba8c54c925fe43374e856` |
+| 通用 | arm64-v8a、armeabi-v7a、x86_64 | 48,209,401 | `fdd5ccea90b847f7a5bf2b9fd7f462540bf50b24f51ea51d742ee1a5544f859a` |
+| 仅 ARM64 | arm64-v8a | 16,750,207 | `227ae12f55f00bd7d77b71f14ccb5b92f8703d210db6c32d8103692578c7eba9` |
 
-两包的应用标识均为 `dev.roadwhite.startrail`，versionName 0.1.0、versionCode 1、minSdk 24、targetSdk 和 compileSdk 36。实际清单仅申请应用自定义签名级权限 `dev.roadwhite.startrail.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 INTERNET。ZIP CRC、4 字节对齐、APK v2 签名均通过。两包使用同一临时 Android Debug 证书，证书 SHA-256 为 `d90c794956033c4e17dfea47a32395b9f32ed0ae7a0be269ad813c5d71d1738d`。
+两包的应用标识均为 `dev.roadwhite.startrail`，versionName 0.1.0、versionCode 1、minSdk 24、targetSdk 和 compileSdk 36。实际清单仅申请应用自定义签名级权限 `dev.roadwhite.startrail.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 INTERNET。ZIP CRC、4 字节对齐、APK v2 签名均通过。两包使用同一临时 Android Debug 证书，证书 SHA-256 为 `d91b6b7073706460174f3c1fe4a523748beb9d5d7c6e84868fbc0bc97fb1694c`。
 
-仅供测试。新环境生成的测试密钥或将来的正式密钥可能不同，无法保证覆盖安装。遇到签名冲突时先导出并核实完整备份，切勿直接卸载或清除数据。Android 安装、启动及进程重启均未执行。云端无 KVM、现成 AVD 或系统镜像，Google [命令行文档](https://developer.android.com/studio/run/emulator-commandline) 将关闭加速的纯软件模式标为不受支持且很慢。
+两包在中性路径重新构建，检查了 ZIP 条目、原生库和合并清单，未检出原工作区标识或个人主目录。测试签名已更换，不能直接覆盖安装旧测试包。新环境生成的测试密钥或将来的正式密钥可能不同，无法保证覆盖安装。遇到签名冲突时先导出并核实完整备份，切勿直接卸载或清除数据。Android 安装、启动及进程重启均未执行。云端无 KVM、现成 AVD 或系统镜像，Google [命令行文档](https://developer.android.com/studio/run/emulator-commandline) 将关闭加速的纯软件模式标为不受支持且很慢。
 
 在已获许可的隔离环境设置 JAVA_HOME 和 ANDROID_HOME，使用上文的预检流程。以下为两种独立构建方式，每次先保存并检查产物，再开始下一次构建，以免覆盖相同输出路径。单架构通过 Flutter 的目标平台参数生成，保留原 versionCode。重建后重新核对哈希与签名。
 
