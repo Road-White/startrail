@@ -21,9 +21,13 @@ flutter test
 flutter run
 ```
 
-已在 Apple Silicon 上的 iOS 27.3 模拟器验证首次启动、合成阅读记录和终止进程后的恢复。iPhoneOS 版为未签名候选，需用 AltStore 或其他合法方式签名后再尝试安装。Android 已构建通用和 arm64-v8a 两种测试签名 APK，最低 Android 7.0，均未申请联网权限。尚未验证 Android 模拟器、两端真机或 Intel Mac。本次 Android 测试证书已更换，旧测试包用户请先导出并核验完整备份，切勿直接卸载。详见[验收记录](docs/mobile-verification.md#当前证据)。
+已在 Apple Silicon 上的 iOS 27.3 模拟器验证首次启动、合成阅读记录和终止进程后的恢复。iPhoneOS 版为未签名候选，需用 AltStore 或其他合法方式签名后再尝试安装。
 
-The iOS simulator smoke test passed. The device IPA requires signing. Android test-signed release APKs passed static checks. Android runtime and physical device installation remain unverified.
+Android 已构建通用和 arm64-v8a 两种测试签名 APK，最低 Android 7.0，均未申请联网权限。已在 [Android API 35 x86_64 KVM 模拟器](https://github.com/Road-White/startrail/actions/runs/53216605368) 上验证 v0.1.0 通用包冷启动和断网重启后的阅读进度、笔记恢复。ARM64 单架构包运行、两端真机、系统剪贴板和 Intel Mac 尚未验证。
+
+本次 Android 测试证书已更换，旧测试包用户请先导出并核验完整备份，切勿直接卸载。详见[验收记录](docs/mobile-verification.md#当前证据)。
+
+The iOS simulator smoke test passed. The device IPA requires signing. Android test-signed release APKs passed static checks. The [universal APK](https://github.com/Road-White/startrail/actions/runs/53216605368) restored progress and notes after an offline cold start on an Android 35 x86_64 emulator. The ARM64-only APK, physical devices and system clipboard remain untested.
 
 ## 手动备份与恢复
 
