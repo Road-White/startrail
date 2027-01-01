@@ -48,14 +48,19 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           image='system-images;android-35;default;x86_64'
           sdkmanager --install "emulator" "$image" </dev/null > "$RUNNER_TEMP/sdk.log"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/startrail-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n startrail35 -k "$image" -d pixel_6
+          test -s "$ANDROID_AVD_HOME/startrail35.ini"
+          emulator -list-avds | grep -Fx startrail35
           adb start-server
           emulator -accel-check
           emulator -avd startrail35 -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -feature -Vulkan -no-metrics -cores 2 -memory 3072 > "$RUNNER_TEMP/boot.log" 2>&1 &
           avd=$!
           trap 'kill "$avd" 2>/dev/null || true' EXIT
           for i in {1..90}; do
-            kill -0 "$avd" || break
+            kill -0 "$avd" 2>/dev/null || break
             if adb get-state 2>/dev/null | grep -qx device; then
               timeout 8m python3 -u tool/android_runtime.py
               exit 0
