@@ -1,0 +1,62 @@
+name: Android v0.1.0 runtime
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths: [.github/workflows/android-runtime.yml, tool/android_runtime.py]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.repository == 'Road-White/startrail' && github.event.repository.visibility == 'public' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'dot/android-runtime-v010'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the published universal APK
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --retry 2 \
+            https://github.com/Road-White/startrail/releases/download/v0.1.0/Startrail-0.1.0-1-clean-android-test-signed.apk -o release.apk
+          echo 'fdd5ccea90b847f7a5bf2b9fd7f462540bf50b24f51ea51d742ee1a5544f859a  release.apk' | sha256sum -c -
+          sha256sum release.apk
+          unzip -tq release.apk
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/apksigner" verify --verbose --print-certs release.apk > signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: d91b6b7073706460174f3c1fe4a523748beb9d5d7c6e84868fbc0bc97fb1694c' signature
+          grep -Fx 'Number of signers: 1' signature
+          "$bt/aapt" dump badging release.apk > manifest
+          grep -F "package: name='dev.roadwhite.startrail' versionCode='1' versionName='0.1.0'" manifest
+          grep -Fx "sdkVersion:'24'" manifest
+          grep -Fx "targetSdkVersion:'36'" manifest
+          grep -F 'native-code:' manifest | grep -F "'x86_64'" | grep -F "'arm64-v8a'" | grep -F "'armeabi-v7a'"
+          "$bt/aapt" dump permissions release.apk > permissions
+          if grep -F android.permission.INTERNET permissions; then exit 1; fi
+      - name: Cold start and offline persistence on a disposable API 35 AVD
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = x86_64
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image='system-images;android-35;default;x86_64'
+          sdkmanager --install "emulator" "$image" </dev/null > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd -n startrail35 -k "$image" -d pixel_6
+          emulator -avd startrail35 -port 5554 -accel on -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -cores 2 -memory 3072 > "$RUNNER_TEMP/boot.log" 2>&1 &
+          avd=$!
+          trap 'kill "$avd" 2>/dev/null || true' EXIT
+          timeout 8m python3 -u tool/android_runtime.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: synthetic-android
+          path: evidence/*.png
+          retention-days: 1
+          if-no-files-found: ignore
