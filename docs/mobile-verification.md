@@ -2,15 +2,15 @@
 
 ## 当前证据
 
-版本 0.1.0+1。验收提交 `e2880a55d67415c1317abc7aff4e4c956f2ba763` 与合入后的 main `5ae9484982a67c1c7d3ae03a2ef0634b571eebb2` 同树。以下是该候选的记录，后续构建应重新核验。
+版本 0.1.0+1。iOS 验收提交 `e2880a55d67415c1317abc7aff4e4c956f2ba763` 与合入后的 main `5ae9484982a67c1c7d3ae03a2ef0634b571eebb2` 同树。以下是该候选的记录，后续构建应重新核验。
 
 - Apple Silicon、Flutter 3.41.4、Dart 3.11.1、Xcode 27.3 (27C47)。本机分析与 24/24 项测试通过。基线 `8af05568` 同时完成格式、离线锁定依赖和源码预检。
 - 基线 Debug 模拟器构建失败。Flutter.framework 包含 arm64 和 x86_64，两者均为 IOSSIMULATOR 且单独校验成功。Xcode 27.3 的 lipo 拒绝 Flutter 同次传入两个架构的 -verify_arch 调用。仅在 Debug.xcconfig 对 iphonesimulator SDK 使用 NATIVE_ARCH_ACTUAL 后，默认 Debug 构建通过，Runner、App 和 Flutter 均为 arm64 IOSSIMULATOR。未测 Intel 主机。
 - 全新 iPhone 17 Pro 模拟器，iOS 27.3。空首页启动 30 秒同一 PID，未发现崩溃。经 Flutter 调试器调用应用控件回调，创建合成阅读轨道并记录 2/10 页、笔记和一颗星。simctl terminate 后重新启动，PID 变化，首页及专用容器中的记录一致。未通过原生触摸或键盘输入。已关闭专用模拟器。
-- **未验证** 真机安装、真实断网、系统剪贴板、Android 构建及设备运行。备份、搜索、星钟与跨日等完整流程主要由组件测试覆盖。私库工作流仅手动触发，本轮未运行，免费额度未核验。
+- **未验证** 真机安装、真实断网、系统剪贴板、Android 模拟器及真机运行。备份、搜索、星钟与跨日等完整流程主要由组件测试覆盖。私库工作流仅手动触发，本轮未运行，免费额度未核验。
 
 - 两端名称「星轨」，应用标识 `dev.roadwhite.startrail`。iOS Runner 的三个配置均为此标识，测试目标另有 .RunnerTests 后缀。最低 iOS 15。单场景 Main → FlutterSceneDelegate，AppDelegate 通过隐式引擎注册插件。源码 Info.plist 无 UsageDescription 权限请求。自动签名配置不代表已有团队或分发凭证。
-- AppIcon 19 个引用对应 15 张 PNG，含 1024 商店图。Android 五档为 48、72、96、144、192 像素。当前均为不透明 RGB。Android 主清单禁止应用备份，无显式权限，debug 和 profile 各声明 INTERNET 供开发工具使用。仍须复查最终合并清单及打包后的 Info.plist。
+- AppIcon 19 个引用对应 15 张 PNG，含 1024 商店图。Android 五档为 48、72、96、144、192 像素。当前均为不透明 RGB。Android 主清单禁止应用备份，无显式权限，debug 和 profile 各声明 INTERNET 供开发工具使用。本次 Android Release 合并清单的结果见下文。
 - **禁止直接分发**。Android release 当前也使用 debug 签名。iOS 模拟器 .app 不能作为设备 IPA。不得为验收配置发布密钥、上传或更改系统权限。
 
 ## iPhoneOS 安装候选
@@ -88,6 +88,38 @@ xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'proce
 ```
 
 记录启动 PID，核实 30 秒前后同一应用 PID 存活、界面可交互，检查崩溃、未捕获异常和黑屏。无日志或找不到 PID 时标记未确认。下面的业务验收中用 `xcrun simctl terminate "$udid" "$bundle"` 后再次 launch，不能卸载或清数据。结束后只执行 `xcrun simctl shutdown "$udid"`，不关闭其他设备或 Simulator 应用。
+
+## Android 测试候选
+
+源码 `2de502940e1ad5cf268406ef64013c396494f249`。在独立 Linux x86_64 云环境中以 Flutter 3.41.4、Dart 3.11.1、Temurin JDK 17.0.21.1、Gradle 8.14 和 AGP 8.11.1 构建。使用官方 Android 命令行工具 19.0、SDK Platform 36（依赖另需 34）、Build Tools 35.0.0、Platform Tools 37.0.3、NDK 28.2.13676358 和 CMake 3.22.1。锁定依赖、格式、分析、移动预检及 24/24 项测试通过。未调用付费 CI。
+
+| APK | ABI | 字节 | SHA-256 |
+| --- | --- | ---: | --- |
+| 通用 | arm64-v8a、armeabi-v7a、x86_64 | 48,209,401 | `75d245360624730834379f2c85ab624e18a4ec055cab3490569f353943d128cd` |
+| 仅 ARM64 | arm64-v8a | 16,750,207 | `29d2a1717db03500ed6e461857d010e1ac81ea01788ba8c54c925fe43374e856` |
+
+两包的应用标识均为 `dev.roadwhite.startrail`，versionName 0.1.0、versionCode 1、minSdk 24、targetSdk 和 compileSdk 36。实际清单仅申请应用自定义签名级权限 `dev.roadwhite.startrail.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，无 INTERNET。ZIP CRC、4 字节对齐、APK v2 签名均通过。两包使用同一临时 Android Debug 证书，证书 SHA-256 为 `d90c794956033c4e17dfea47a32395b9f32ed0ae7a0be269ad813c5d71d1738d`。
+
+仅供测试。新环境生成的测试密钥或将来的正式密钥可能不同，无法保证覆盖安装。遇到签名冲突时先导出并核实完整备份，切勿直接卸载或清除数据。Android 安装、启动及进程重启均未执行。云端无 KVM、现成 AVD 或系统镜像，Google [命令行文档](https://developer.android.com/studio/run/emulator-commandline) 将关闭加速的纯软件模式标为不受支持且很慢。
+
+在已获许可的隔离环境设置 JAVA_HOME 和 ANDROID_HOME，使用上文的预检流程。以下为两种独立构建方式，每次先保存并检查产物，再开始下一次构建，以免覆盖相同输出路径。单架构通过 Flutter 的目标平台参数生成，保留原 versionCode。重建后重新核对哈希与签名。
+
+```sh
+flutter pub get --enforce-lockfile
+flutter build apk --release --no-pub
+cp -n build/app/outputs/flutter-apk/app-release.apk ../startrail-universal.apk
+flutter build apk --release --target-platform android-arm64 --no-pub
+cp -n build/app/outputs/flutter-apk/app-release.apk ../startrail-arm64.apk
+bt="$ANDROID_HOME/build-tools/35.0.0"
+for apk in ../startrail-universal.apk ../startrail-arm64.apk; do
+  unzip -tq "$apk"
+  "$bt/aapt" dump badging "$apk"
+  "$bt/aapt" dump permissions "$apk"
+  "$bt/apksigner" verify --verbose --print-certs "$apk"
+  "$bt/zipalign" -c 4 "$apk"
+  sha256sum "$apk"
+done
+```
 
 ## Android 专用模拟器
 
